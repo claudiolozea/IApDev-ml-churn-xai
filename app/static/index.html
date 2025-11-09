@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Preditor de Churn</title>
+<style>
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: #f4f6f9;
+    color: #333;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+}
+.container {
+    background-color: #fff;
+    padding: 2rem 3rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    max-width: 800px;
+    width: 100%;
+}
+h1 {
+    text-align: center;
+    color: #2c3e50;
+}
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+}
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+label {
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+input, select {
+    padding: 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 1rem;
+}
+button {
+    grid-column: 1 / -1;
+    padding: 1rem;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+button:hover {
+    background-color: #0056b3;
+}
+#result-container {
+    margin-top: 2rem;
+    padding: 1.5rem;
+    border-radius: 8px;
+    background-color: #e9ecef;
+    display: none;
+}
+#result-container h2 {
+    margin-top: 0;
+}
+#explanation-list {
+    list-style-type: '👉';
+    padding-left: 20px;
+}
+#explanation-list li {
+    margin-bottom: 0.5rem;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Análise de Risco de Churn de Cliente</h1>
+<form id="churn-form" class="form-grid">
+    <!-- Coluna 1 -->
+    <div class="form-group"><label for="gender">Gênero</label><select id="gender" name="gender"><option value="Male">Masculino</option><option value="Female">Feminino</option></select></div>
+    <div class="form-group"><label for="SeniorCitizen">Cliente Idoso (0=Não, 1=Sim)</label><input type="number" id="SeniorCitizen" name="SeniorCitizen" value="0" required></div>
+    <div class="form-group"><label for="Partner">Possui Parceiro(a)</label><select id="Partner" name="Partner"><option value="Yes">Sim</option><option value="No">Não</option></select></div>
+    <div class="form-group"><label for="Dependents">Possui Dependentes</label><select id="Dependents" name="Dependents"><option value="Yes">Sim</option><option value="No">Não</option></select></div>
+    <div class="form-group"><label for="tenure">Tempo de Contrato (meses)</label><input type="number" id="tenure" name="tenure" value="12" required></div>
+    <div class="form-group"><label for="PhoneService">Serviço de Telefone</label><select id="PhoneService" name="PhoneService"><option value="Yes">Sim</option><option value="No">Não</option></select></div>
+    <div class="form-group"><label for="MultipleLines">Múltiplas Linhas</label><select id="MultipleLines" name="MultipleLines"><option value="Yes">Sim</option><option value="No">Não</option><option value="No phone service">Sem serviço</option></select></div>
+    <div class="form-group"><label for="InternetService">Serviço de Internet</label><select id="InternetService" name="InternetService"><option value="DSL">DSL</option><option value="Fiber optic">Fibra Óptica</option><option value="No">Não</option></select></div>
+    <div class="form-group"><label for="OnlineSecurity">Segurança Online</label><select id="OnlineSecurity" name="OnlineSecurity"><option value="Yes">Sim</option><option value="No">Não</option><option value="No internet service">Sem serviço</option></select></div>
+    <!-- Coluna 2 -->
+    <div class="form-group"><label for="OnlineBackup">Backup Online</label><select id="OnlineBackup" name="OnlineBackup"><option value="Yes">Sim</option><option value="No">Não</option><option value="No internet service">Sem serviço</option></select></div>
+    <div class="form-group"><label for="DeviceProtection">Proteção de Dispositivo</label><select id="DeviceProtection" name="DeviceProtection"><option value="Yes">Sim</option><option value="No">Não</option><option value="No internet service">Sem serviço</option></select></div>
+    <div class="form-group"><label for="TechSupport">Suporte Técnico</label><select id="TechSupport" name="TechSupport"><option value="Yes">Sim</option><option value="No">Não</option><option value="No internet service">Sem serviço</option></select></div>
+    <div class="form-group"><label for="StreamingTV">Streaming de TV</label><select id="StreamingTV" name="StreamingTV"><option value="Yes">Sim</option><option value="No">Não</option><option value="No internet service">Sem serviço</option></select></div>
+    <div class="form-group"><label for="StreamingMovies">Streaming de Filmes</label><select id="StreamingMovies" name="StreamingMovies"><option value="Yes">Sim</option><option value="No">Não</option><option value="No internet service">Sem serviço</option></select></div>
+    <div class="form-group"><label for="Contract">Contrato</label><select id="Contract" name="Contract"><option value="Month-to-month">Mensal</option><option value="One year">Um Ano</option><option value="Two year">Dois Anos</option></select></div>
+    <div class="form-group"><label for="PaperlessBilling">Fatura Online</label><select id="PaperlessBilling" name="PaperlessBilling"><option value="Yes">Sim</option><option value="No">Não</option></select></div>
+    <div class="form-group"><label for="PaymentMethod">Método de Pagamento</label><select id="PaymentMethod" name="PaymentMethod"><option value="Electronic check">Cheque Eletrônico</option><option value="Mailed check">Cheque Físico</option><option value="Bank transfer (automatic)">Transferência</option><option value="Credit card (automatic)">Cartão de Crédito</option></select></div>
+    <div class="form-group"><label for="MonthlyCharges">Cobrança Mensal</label><input type="number" step="0.01" id="MonthlyCharges" name="MonthlyCharges" value="70.00" required></div>
+    <div class="form-group"><label for="TotalCharges">Cobrança Total</label><input type="number" step="0.01" id="TotalCharges" name="TotalCharges" value="700.00" required></div>
+    <button type="submit">Analisar Cliente</button>
+</form>
+
+<div id="result-container">
+    <h2>Resultado da Análise</h2>
+    <p><strong>Previsão de Churn:</strong> <span id="prediction"></span></p>
+    <p><strong>Probabilidade de Churn:</strong> <span id="probability"></span></p>
+    <h3>Principais Fatores de Influência:</h3>
+    <ul id="explanation-list"></ul>
+</div>
+</div>
+
+<script>
+document.getElementById('churn-form').addEventListener('submit', async function(event) {
+    event.preventDefault();
+    const formData = new FormData(event.target);
+    const data = {};
+    // Converte os dados do formulário para um objeto JSON, tratando os tipos
+    formData.forEach((value, key) => {
+        // Tenta converter para número, se falhar, mantém como string
+        const numValue = parseFloat(value);
+        data[key] = isNaN(numValue) ? value : numValue;
+    });
+    // SeniorCitizen é um caso especial
+    data.SeniorCitizen = parseInt(data.SeniorCitizen);
+
+    const resultContainer = document.getElementById('result-container');
+    resultContainer.style.display = 'block';
+    document.getElementById('prediction').textContent = "Calculando...";
+    document.getElementById('probability').textContent = "...";
+    document.getElementById('explanation-list').innerHTML = "";
+
+    try {
+        const response = await fetch('/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.detail || 'Erro na API');
+        }
+
+        const result = await response.json();
+        document.getElementById('prediction').textContent = result.predicao;
+        document.getElementById('probability').textContent = `${(result.probabilidade_churn * 100).toFixed(2)}%`;
+        const explanationList = document.getElementById('explanation-list');
+        result.explicacao.forEach(text => {
+            const li = document.createElement('li');
+            li.textContent = text;
+            explanationList.appendChild(li);
+        });
+    } catch (error) {
+        console.error('Erro:', error);
+        document.getElementById('prediction').textContent = `Erro: ${error.message}`;
+    }
+});
+</script>
+</body>
+</html>
